@@ -2,6 +2,12 @@
 
 Pick a number and every area on the canvas marked with that number lights up. Click the picture to get a zoom box, and click again to put it away.
 
+## Use it for your own painting
+
+If you want to adapt this to work for your own photos, feel free to fork this repo, upload new photos, and have your preferred LLM make the updates to the files.
+
+This repo exists to hopefully help others with an idea, not necessarily to provide ALL the tools to do so. It should get you about 90% of the way there. I built this on my own and thought it would be helpful for others.
+
 ## Run it
 
 ```sh
