@@ -3,15 +3,11 @@ const DIM = 0.3;
 const TINT = 0.35;
 const MAX_NUMBER = 23;
 
-const tabs = document.querySelector(".photo-tabs");
 const numberGrid = document.querySelector(".numbers");
 const status = document.querySelector(".status");
 const canvas = document.querySelector("canvas");
 const ctx = canvas.getContext("2d");
 
-const photos = await (await fetch("photos/photos.json")).json();
-const loaded = new Map();
-let currentPhoto = photos[0];
 let selectedNumber = null;
 
 async function readPixels(url) {
@@ -20,19 +16,6 @@ async function readPixels(url) {
   const scratch = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d");
   scratch.drawImage(bitmap, 0, 0);
   return scratch.getImageData(0, 0, bitmap.width, bitmap.height);
-}
-
-async function loadPhoto(photo) {
-  if (!loaded.has(photo.id)) {
-    const [image, labelImage] = await Promise.all([
-      readPixels(`photos/photo${photo.id}.jpg`),
-      readPixels(`photos/photo${photo.id}-labels.png`),
-    ]);
-    const labels = new Uint8Array(photo.width * photo.height);
-    for (let i = 0; i < labels.length; i++) labels[i] = labelImage.data[i * 4];
-    loaded.set(photo.id, { image, labels, regionCounts: new Map() });
-  }
-  return loaded.get(photo.id);
 }
 
 function countRegions(labels, width, number) {
@@ -68,10 +51,7 @@ function isEdge(labels, width, i, number) {
   );
 }
 
-function render({ image, labels }) {
-  const { width, height } = currentPhoto;
-  canvas.width = width;
-  canvas.height = height;
+function render({ width, height, image, labels }) {
   if (selectedNumber === null) {
     ctx.putImageData(image, 0, 0);
     return;
@@ -97,59 +77,43 @@ function render({ image, labels }) {
   ctx.putImageData(out, 0, 0);
 }
 
-function describe(photoData) {
+function describe(painting) {
   if (selectedNumber === null) return "Pick a number to highlight every spot that uses it.";
-  const counts = photoData.regionCounts;
-  if (!counts.has(selectedNumber)) {
-    counts.set(selectedNumber, countRegions(photoData.labels, currentPhoto.width, selectedNumber));
-  }
+  const counts = painting.regionCounts;
+  if (!counts.has(selectedNumber)) counts.set(selectedNumber, countRegions(painting.labels, painting.width, selectedNumber));
   const regions = counts.get(selectedNumber);
-  const elsewhere = photos.filter((p) => p !== currentPhoto && p.numbers.includes(selectedNumber)).map((p) => p.id);
-  const here = regions
-    ? `${regions} ${regions === 1 ? "area" : "areas"} marked ${selectedNumber} in photo ${currentPhoto.id}.`
-    : `No areas marked ${selectedNumber} found in photo ${currentPhoto.id}.`;
-  const there = elsewhere.length ? ` Also in ${elsewhere.length === 1 ? "photo" : "photos"} ${elsewhere.join(", ")}.` : "";
-  return here + there;
+  return `${regions} ${regions === 1 ? "area" : "areas"} marked ${selectedNumber}.`;
 }
 
-async function update() {
-  for (const tab of tabs.children) tab.setAttribute("aria-pressed", String(Number(tab.dataset.id) === currentPhoto.id));
+function update(painting) {
   for (const button of numberGrid.children) {
     const number = Number(button.dataset.number);
     button.setAttribute("aria-checked", String(number === selectedNumber));
     button.tabIndex = number === (selectedNumber ?? 1) ? 0 : -1;
   }
-  status.textContent = "Loading photo…";
-  const photo = currentPhoto;
-  const photoData = await loadPhoto(photo);
-  if (photo !== currentPhoto) return;
-  render(photoData);
-  status.textContent = describe(photoData);
+  render(painting);
+  status.textContent = describe(painting);
 }
 
-for (const photo of photos) {
-  const tab = document.createElement("button");
-  tab.type = "button";
-  tab.dataset.id = photo.id;
-  tab.textContent = `Photo ${photo.id}`;
-  tab.addEventListener("click", () => {
-    currentPhoto = photo;
-    update();
-  });
-  tabs.append(tab);
-}
+status.textContent = "Loading canvas…";
+const meta = await (await fetch("canvas.json")).json();
+const [image, labelImage] = await Promise.all([readPixels("canvas.jpg"), readPixels("canvas-labels.png")]);
+const labels = new Uint8Array(meta.width * meta.height);
+for (let i = 0; i < labels.length; i++) labels[i] = labelImage.data[i * 4];
+const painting = { width: meta.width, height: meta.height, image, labels, regionCounts: new Map() };
+canvas.width = meta.width;
+canvas.height = meta.height;
 
-const usedNumbers = new Set(photos.flatMap((p) => p.numbers));
 for (let number = 1; number <= MAX_NUMBER; number++) {
   const button = document.createElement("button");
   button.type = "button";
   button.role = "radio";
   button.dataset.number = number;
   button.textContent = number;
-  button.disabled = !usedNumbers.has(number);
+  button.disabled = !meta.numbers.includes(number);
   button.addEventListener("click", () => {
     selectedNumber = selectedNumber === number ? null : number;
-    update();
+    update(painting);
   });
   numberGrid.append(button);
 }
@@ -165,4 +129,4 @@ numberGrid.addEventListener("keydown", (event) => {
   next.click();
 });
 
-update();
+update(painting);
