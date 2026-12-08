@@ -14,9 +14,14 @@
     <section class="picker" aria-label="Number">
       <div class="numbers" role="radiogroup" aria-label="Paint number"></div>
       <p class="status" aria-live="polite"></p>
+      <p class="hint">Click or tap the picture to zoom in, and again to stop.</p>
     </section>
     <div class="stage">
-      <canvas aria-label="Painting with matching regions highlighted"></canvas>
+      <div class="frame">
+        <canvas aria-label="Painting with matching regions highlighted"></canvas>
+        <div class="lens" hidden></div>
+      </div>
+      <canvas class="zoom" aria-hidden="true" hidden></canvas>
     </div>
   </main>
   <script type="module" src="app.js"></script>

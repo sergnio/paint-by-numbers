@@ -1,6 +1,6 @@
 # Paint by numbers finder
 
-Pick a number and every area on the canvas marked with that number lights up.
+Pick a number and every area on the canvas marked with that number lights up. Click the picture to get a zoom box, and click again to put it away.
 
 ## Run it
 
