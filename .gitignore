@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+.DS_Store
+# Generated debug and review images
+work/shots/
+work/lab*.png
+work/rev*.png
+work/regdbg*.jpg
+work/pano_*.jpg
+work/p2_*.jpg
+work/*.npy

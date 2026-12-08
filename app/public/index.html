@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Paint by numbers finder</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Paint by numbers finder</h1>
+    <nav class="photo-tabs" aria-label="Photo"></nav>
+  </header>
+  <main>
+    <section class="picker" aria-label="Number">
+      <div class="numbers" role="radiogroup" aria-label="Paint number"></div>
+      <p class="status" aria-live="polite"></p>
+    </section>
+    <div class="stage">
+      <canvas aria-label="Canvas photo with matching regions highlighted"></canvas>
+    </div>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
