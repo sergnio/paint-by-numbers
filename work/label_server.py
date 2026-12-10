@@ -32,6 +32,13 @@ def static_tag(path):
     return f'"{stat.st_mtime_ns:x}-{stat.st_size:x}"'
 
 
+# Matches "*" or any listed tag, ignoring the weak W/ prefix (RFC 9110 13.1.2).
+def tag_listed(header, tag):
+    if header is None: return False
+    if header.strip() == "*": return True
+    return any(listed.strip().removeprefix("W/") == tag.removeprefix("W/") for listed in header.split(","))
+
+
 class Handler(SimpleHTTPRequestHandler):
     protocol_version = "HTTP/1.1"  # keeps connections open, so the page's many small files don't queue for new ones
     file_tag = None
@@ -64,7 +71,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def unchanged(self):
         self.file_tag = static_tag(self.translate_path(self.path))
-        if not self.file_tag or self.headers.get("If-None-Match") != self.file_tag: return False
+        if not self.file_tag or not tag_listed(self.headers.get("If-None-Match"), self.file_tag): return False
         self.send_response(304)
         self.end_headers()
         return True
