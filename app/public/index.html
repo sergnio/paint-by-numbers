@@ -11,8 +11,8 @@
   <header>
     <h1>Paint by numbers</h1>
     <div class="segmented page-modes" role="radiogroup" aria-label="Mode">
-      <button type="button" role="radio" data-page-mode="find" aria-checked="true">Find</button>
-      <button type="button" role="radio" data-page-mode="edit" aria-checked="false">Edit</button>
+      <button type="button" role="radio" data-page-mode="find" aria-checked="true" data-label="Find">Find</button>
+      <button type="button" role="radio" data-page-mode="edit" aria-checked="false" data-label="Edit">Edit</button>
     </div>
   </header>
   <main>
@@ -54,8 +54,8 @@
     <div class="stage">
       <div class="view-bar">
         <div class="segmented" role="radiogroup" aria-label="Picture">
-          <button type="button" role="radio" aria-checked="true">My canvas</button>
-          <button type="button" role="radio" aria-checked="false">Finished picture</button>
+          <button type="button" role="radio" aria-checked="true" data-label="My canvas">My canvas</button>
+          <button type="button" role="radio" aria-checked="false" data-label="Finished picture">Finished picture</button>
         </div>
         <p class="view-hint">Press <kbd>O</kbd> to switch</p>
       </div>
