@@ -80,7 +80,14 @@ export function setUpEditMode({ painting, picker, board, saved, isActive, onLabe
     const shapes = handNumbers.filter((entry) => entry.polygon).length;
     const fills = handNumbers.length - strokes - shapes;
     const placed = `${plural(fills, "fill")}, ${plural(strokes, "stroke")} and ${plural(shapes, "shape")} by hand, ${coverage()}% of the canvas has a number.`;
-    status.textContent = prefix ? `${prefix} ${placed}` : placed;
+    showStatus(prefix ? `${prefix} ${placed}` : placed);
+  }
+
+  function showStatus(text, { failed = false } = {}) {
+    status.textContent = text;
+    status.classList.toggle("failed", failed);
+    if (failed) status.setAttribute("role", "alert");
+    else status.removeAttribute("role");
   }
 
   function showEntries(entries) {
@@ -91,7 +98,7 @@ export function setUpEditMode({ painting, picker, board, saved, isActive, onLabe
 
   function save(next, message) {
     showEntries(next);
-    status.textContent = "Saving…";
+    showStatus("Saving…");
     saving = saving.then(async () => {
       const response = await fetch("api/hand-numbers", {
         method: "PUT",
@@ -99,23 +106,27 @@ export function setUpEditMode({ painting, picker, board, saved, isActive, onLabe
         body: JSON.stringify(handNumbers),
       }).catch(() => null);
       if (!response) {
-        status.textContent = "Could not reach the label server, so that change was not saved.";
+        showStatus("Could not reach the label server, so that change was not saved.", { failed: true });
         return;
       }
       savedVersion = response.headers.get("ETag") ?? savedVersion;
       const body = await response.json();
-      if (response.status === 409) {
+      const rejected = response.status === 409;
+      if (rejected) {
         showEntries(body.entries);
         message = "Edits were made in another window, so this page loaded them instead. Redo your last change.";
       } else if (!response.ok) {
-        status.textContent = `Could not save: ${body.error ?? response.statusText}`;
+        showStatus(`Could not save: ${body.error ?? response.statusText}`, { failed: true });
         return;
       }
       try {
         await refreshLabels(painting);
       } catch (error) {
         console.error(error);
-        status.textContent = `Saved, but the updated picture could not be loaded. ${error.message} Reload the page to see it.`;
+        const message = rejected
+          ? `Edits were made in another window, so your last change was not saved, and the updated picture could not be loaded. ${error.message} Reload the page, then redo your change.`
+          : `Saved, but the updated picture could not be loaded. ${error.message} Reload the page to see it.`;
+        showStatus(message, { failed: true });
         return;
       }
       onLabelsChanged();
@@ -215,7 +226,7 @@ export function setUpEditMode({ painting, picker, board, saved, isActive, onLabe
     if (tool !== "fill") return;
     const number = picker.selected;
     if (number === null) {
-      status.textContent = "Pick a number first, then click the area it belongs to.";
+      showStatus("Pick a number first, then click the area it belongs to.");
       return;
     }
     const { x, y } = canvasPoint(event);
@@ -225,7 +236,7 @@ export function setUpEditMode({ painting, picker, board, saved, isActive, onLabe
   canvas.addEventListener("pointerdown", (event) => {
     if (!canEdit() || !isBrushTool() || event.button !== 0) return;
     if (tool === "paint" && picker.selected === null) {
-      status.textContent = "Pick a number first, then drag to paint it.";
+      showStatus("Pick a number first, then drag to paint it.");
       return;
     }
     canvas.setPointerCapture(event.pointerId);
@@ -287,7 +298,7 @@ export function setUpEditMode({ painting, picker, board, saved, isActive, onLabe
     panel.querySelector(".save-unavailable").hidden = false;
     for (const control of panel.querySelectorAll(".tools button, .undo")) control.disabled = true;
     hint.textContent = "";
-    status.textContent = `${coverage()}% of the canvas has a number.`;
+    showStatus(`${coverage()}% of the canvas has a number.`);
   } else describe();
 
   return {
