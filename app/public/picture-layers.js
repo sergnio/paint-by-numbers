@@ -88,14 +88,13 @@ function texture(gl, unit, filter) {
 }
 
 // Draws the photo or finished picture with the picked number highlighted (Find) or tinted (Edit) on the GPU.
-export function createPictureRenderer(canvas, { width, height, image, finishedImage, labels }) {
+export function createPictureRenderer(canvas, { width, height, image, finishedImage, labels }, { onRestored }) {
   canvas.width = width;
   canvas.height = height;
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, preserveDrawingBuffer: true });
-  if (!gl) throw new Error("This browser cannot draw the picture because WebGL 2 is unavailable.");
+  if (!gl) throw new Error("This browser cannot draw it because WebGL 2 is off or unsupported. Try a current Safari, Chrome or Firefox.");
   let uniforms = null;
   let labelTexture = null;
-  let lastView = null;
 
   function setUp() {
     const program = gl.createProgram();
@@ -127,7 +126,6 @@ export function createPictureRenderer(canvas, { width, height, image, finishedIm
   }
 
   function draw(view) {
-    lastView = view;
     if (gl.isContextLost()) return;
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
     gl.uniform2f(uniforms.view, gl.drawingBufferWidth, gl.drawingBufferHeight);
@@ -138,11 +136,11 @@ export function createPictureRenderer(canvas, { width, height, image, finishedIm
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
-  // Phones drop GPU contexts when memory runs low, so rebuild and redraw once the browser gives one back.
+  // Phones drop GPU contexts when memory runs low, so rebuild once the browser gives one back and let the app redraw.
   canvas.addEventListener("webglcontextlost", (event) => event.preventDefault());
   canvas.addEventListener("webglcontextrestored", () => {
     setUp();
-    if (lastView) draw(lastView);
+    onRestored();
   });
 
   setUp();

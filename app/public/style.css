@@ -69,7 +69,9 @@ main { flex: 1; display: flex; min-height: 0; }
 
 .hint:empty { display: none; }
 
-.save-unavailable {
+[data-failed] :is(.hint, .view-bar, .page-modes) { display: none; }
+
+.save-unavailable, .status.failed {
   margin: 16px 0 0;
   padding: 10px 12px;
   font-size: 13px;
