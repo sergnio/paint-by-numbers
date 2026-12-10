@@ -6,6 +6,14 @@
   <title>Paint by numbers</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
+  <!-- Fetches app.js's imports alongside it instead of after it, so the picture starts loading sooner. -->
+  <link rel="modulepreload" href="board-zoom.js">
+  <link rel="modulepreload" href="edit-mode.js">
+  <link rel="modulepreload" href="find-mode.js">
+  <link rel="modulepreload" href="finished-view.js">
+  <link rel="modulepreload" href="number-picker.js">
+  <link rel="modulepreload" href="painting.js">
+  <link rel="modulepreload" href="picture-layers.js">
 </head>
 <body>
   <header>
@@ -62,7 +70,6 @@
       <div class="scroller">
         <div class="board">
           <canvas class="photo" aria-label="Painting with the picked number highlighted"></canvas>
-          <canvas class="finished" aria-label="Finished picture with the picked number highlighted"></canvas>
           <canvas class="stroke-preview" aria-hidden="true"></canvas>
           <svg class="shape" preserveAspectRatio="none" aria-hidden="true"><polygon></polygon></svg>
           <div class="anchors"></div>

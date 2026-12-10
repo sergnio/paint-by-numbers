@@ -25,7 +25,17 @@ def write(entries):
     return raw
 
 
+def static_tag(path):
+    if os.path.isdir(path): path = os.path.join(path, "index.html")
+    if not os.path.isfile(path): return None
+    stat = os.stat(path)
+    return f'"{stat.st_mtime_ns:x}-{stat.st_size:x}"'
+
+
 class Handler(SimpleHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"  # keeps connections open, so the page's many small files don't queue for new ones
+    file_tag = None
+
     def send_json(self, body, code=200, etag=None):
         data = json.dumps(body).encode()
         self.send_response(code)
@@ -36,18 +46,33 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(data)
 
     def end_headers(self):
-        self.send_header("Cache-Control", "no-store")
+        if self.path.startswith("/api/"): self.send_header("Cache-Control", "no-store")
+        else:
+            # Browsers keep files but check the tag each time, so a rebuilt label map is never stale.
+            self.send_header("Cache-Control", "no-cache")
+            if self.file_tag: self.send_header("ETag", self.file_tag)
         super().end_headers()
 
     def do_GET(self):
         if self.path == "/api/hand-numbers":
             raw = read_raw()
             return self.send_json(json.loads(raw), etag=version(raw))
-        super().do_GET()
+        if not self.unchanged(): super().do_GET()
+
+    def do_HEAD(self):
+        if not self.unchanged(): super().do_HEAD()
+
+    def unchanged(self):
+        self.file_tag = static_tag(self.translate_path(self.path))
+        if not self.file_tag or self.headers.get("If-None-Match") != self.file_tag: return False
+        self.send_response(304)
+        self.end_headers()
+        return True
 
     def do_PUT(self):
+        body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
         if self.path != "/api/hand-numbers": return self.send_json({"error": "not found"}, 404)
-        entries = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        entries = json.loads(body)
         with saving:
             current = read_raw()
             sent = self.headers.get("If-Match")

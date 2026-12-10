@@ -1,17 +1,14 @@
+const EXACT = { colorSpaceConversion: "none", premultiplyAlpha: "none" };
+
+async function readBitmap(url, options) {
+  return createImageBitmap(await (await fetch(url)).blob(), options);
+}
+
 async function readPixels(url) {
-  const blob = await (await fetch(url, { cache: "no-store" })).blob();
-  const bitmap = await createImageBitmap(blob, { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+  const bitmap = await readBitmap(url, EXACT);
   const scratch = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d");
   scratch.drawImage(bitmap, 0, 0);
   return scratch.getImageData(0, 0, bitmap.width, bitmap.height);
-}
-
-async function readStretched(url, width, height) {
-  const bitmap = await createImageBitmap(await (await fetch(url)).blob());
-  const scratch = new OffscreenCanvas(width, height).getContext("2d");
-  scratch.imageSmoothingQuality = "high";
-  scratch.drawImage(bitmap, 0, 0, width, height);
-  return scratch.getImageData(0, 0, width, height);
 }
 
 export async function readLabels() {
@@ -22,14 +19,14 @@ export async function readLabels() {
 }
 
 export async function loadPainting() {
-  const meta = await (await fetch("canvas.json", { cache: "no-store" })).json();
-  // The kit printed the finished picture stretched to the 4:5 canvas, so stretching it the same way lines it up.
+  const meta = await (await fetch("canvas.json")).json();
   const [image, finishedImage, labels] = await Promise.all([
-    readPixels("canvas.jpg"),
-    readStretched("original.webp", meta.width, meta.height),
+    readBitmap("canvas.jpg", EXACT),
+    readBitmap("original.webp"),
     readLabels(),
   ]);
-  return { width: meta.width, height: meta.height, scale: meta.scale, image, finishedImage, labels };
+  const numbers = new Set(meta.numbers);
+  return { width: meta.width, height: meta.height, scale: meta.scale, image, finishedImage, labels, numbers };
 }
 
 export function numbersIn(labels) {
