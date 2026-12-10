@@ -3,29 +3,77 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Paint by numbers finder</title>
+  <title>Paint by numbers</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header>
-    <h1>Paint by numbers finder</h1>
+    <h1>Paint by numbers</h1>
+    <div class="segmented page-modes" role="radiogroup" aria-label="Mode">
+      <button type="button" role="radio" data-page-mode="find" aria-checked="true">Find</button>
+      <button type="button" role="radio" data-page-mode="edit" aria-checked="false">Edit</button>
+    </div>
   </header>
   <main>
     <section class="picker" aria-label="Number">
       <div class="numbers" role="radiogroup" aria-label="Paint number"></div>
-      <p class="status" aria-live="polite"></p>
-      <p class="hint">Click or tap the picture to zoom in, and again to stop.</p>
+      <div class="find-panel">
+        <p class="status find-status" aria-live="polite">Loading canvas…</p>
+        <p class="hint">Click or tap the picture to zoom in, and again to stop.</p>
+      </div>
+      <div class="edit-panel" hidden>
+        <p class="save-unavailable" role="alert" hidden>
+          Saving is unavailable: this page was opened without the label server, so edits can't be kept.
+          Run <code>.venv/bin/python work/label_server.py</code> and open <a href="http://localhost:8642/#edit">localhost:8642</a>.
+        </p>
+        <div class="tools" role="radiogroup" aria-label="Tool">
+          <button type="button" role="radio" data-tool="fill" aria-checked="true">Fill area</button>
+          <button type="button" role="radio" data-tool="paint" aria-checked="false">Paint</button>
+          <button type="button" role="radio" data-tool="erase" aria-checked="false">Erase</button>
+          <button type="button" role="radio" data-tool="shape" aria-checked="false">Shape</button>
+        </div>
+        <div class="shape-actions" hidden>
+          <button type="button" class="fill-shape">Fill with a number</button>
+          <button type="button" class="erase-shape">Erase inside</button>
+          <button type="button" class="clear-shape">Clear points</button>
+        </div>
+        <label class="size" hidden>Brush size <input type="range" class="brush-size" min="4" max="80" value="20"></label>
+        <label class="toggle"><input type="checkbox" class="show-missing" checked> Tint areas with no number</label>
+        <p class="readout" aria-live="polite"></p>
+        <p class="status edit-status" aria-live="polite">Loading canvas…</p>
+        <p class="hint"></p>
+        <div class="zoom-controls" role="group" aria-label="Zoom and undo">
+          <button type="button" class="undo">Undo</button>
+          <button type="button" data-zoom="-1" aria-label="Zoom out">−</button>
+          <button type="button" data-zoom="0">Fit</button>
+          <button type="button" data-zoom="1" aria-label="Zoom in">+</button>
+        </div>
+      </div>
     </section>
     <div class="stage">
-      <div class="frame">
-        <canvas class="photo" aria-label="Painting with matching regions highlighted"></canvas>
-        <canvas class="finished" aria-label="Finished picture with matching regions highlighted"></canvas>
-        <div class="lens" hidden></div>
+      <div class="view-bar">
+        <div class="segmented" role="radiogroup" aria-label="Picture">
+          <button type="button" role="radio" aria-checked="true">My canvas</button>
+          <button type="button" role="radio" aria-checked="false">Finished picture</button>
+        </div>
+        <p class="view-hint">Press <kbd>O</kbd> to switch</p>
       </div>
-      <canvas class="zoom" aria-hidden="true" hidden></canvas>
+      <div class="scroller">
+        <div class="board">
+          <canvas class="photo" aria-label="Painting with the picked number highlighted"></canvas>
+          <canvas class="finished" aria-label="Finished picture with the picked number highlighted"></canvas>
+          <canvas class="stroke-preview" aria-hidden="true"></canvas>
+          <svg class="shape" preserveAspectRatio="none" aria-hidden="true"><polygon></polygon></svg>
+          <div class="anchors"></div>
+          <div class="dots"></div>
+          <div class="brush-ring" hidden></div>
+          <div class="lens" hidden></div>
+        </div>
+      </div>
     </div>
   </main>
+  <canvas class="zoom" aria-hidden="true" hidden></canvas>
   <script type="module" src="app.js"></script>
 </body>
 </html>

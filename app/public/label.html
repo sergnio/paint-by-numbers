@@ -2,52 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Label missing numbers</title>
-  <link rel="stylesheet" href="style.css">
+  <title>Paint by numbers</title>
+  <meta http-equiv="refresh" content="0; url=./#edit">
+  <script>location.replace("./#edit");</script>
 </head>
-<body class="labeling">
-  <header>
-    <h1>Label missing numbers</h1>
-    <a class="back" href="./">Back to the finder</a>
-  </header>
-  <main>
-    <section class="picker" aria-label="Number to place">
-      <div class="numbers" role="radiogroup" aria-label="Number to place"></div>
-      <div class="modes" role="radiogroup" aria-label="Tool">
-        <button type="button" role="radio" data-mode="fill" aria-checked="true">Fill area</button>
-        <button type="button" role="radio" data-mode="paint" aria-checked="false">Paint</button>
-        <button type="button" role="radio" data-mode="erase" aria-checked="false">Erase</button>
-        <button type="button" role="radio" data-mode="shape" aria-checked="false">Shape</button>
-      </div>
-      <div class="shape-actions" hidden>
-        <button type="button" class="fill-shape">Fill with a number</button>
-        <button type="button" class="erase-shape">Erase inside</button>
-        <button type="button" class="clear-shape">Clear points</button>
-      </div>
-      <label class="size" hidden>Brush size <input type="range" class="brush-size" min="4" max="80" value="20"></label>
-      <label class="toggle"><input type="checkbox" class="show-missing" checked> Tint areas with no number</label>
-      <p class="readout" aria-live="polite"></p>
-      <p class="status" aria-live="polite"></p>
-      <p class="hint"></p>
-      <div class="zoom-controls" role="group" aria-label="Zoom and undo">
-        <button type="button" class="undo">Undo</button>
-        <button type="button" data-zoom="-1" aria-label="Zoom out">−</button>
-        <button type="button" data-zoom="0">Fit</button>
-        <button type="button" data-zoom="1" aria-label="Zoom in">+</button>
-      </div>
-    </section>
-    <div class="scroller">
-      <div class="board">
-        <canvas aria-label="Painting with unlabeled areas tinted"></canvas>
-        <canvas class="stroke-preview" aria-hidden="true"></canvas>
-        <svg class="shape" preserveAspectRatio="none" aria-hidden="true"><polygon></polygon></svg>
-        <div class="anchors"></div>
-        <div class="dots"></div>
-        <div class="brush-ring" hidden></div>
-      </div>
-    </div>
-  </main>
-  <script type="module" src="label.js"></script>
+<body>
+  <p>Labeling moved to the main page. <a href="./#edit">Open Edit mode</a>.</p>
 </body>
 </html>
