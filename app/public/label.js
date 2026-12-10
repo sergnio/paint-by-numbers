@@ -10,6 +10,7 @@ const HINTS = {
   fill: "Pick a number, then click an area to give it that number. Click a dot to remove it.",
   paint: "Pick a number, then drag over the picture to paint that number where you drag.",
   erase: "Drag over the picture to clear the number from where you drag.",
+  shape: "Click to drop points around an area, then fill it with the picked number or erase inside. Backspace removes the last point, Esc clears them.",
 };
 
 const numberGrid = document.querySelector(".numbers");
@@ -27,11 +28,18 @@ const sizeControl = document.querySelector(".size");
 const brushSize = document.querySelector(".brush-size");
 const brushRing = document.querySelector(".brush-ring");
 const undoButton = document.querySelector(".undo");
+const shapeActions = document.querySelector(".shape-actions");
+const fillShape = document.querySelector(".fill-shape");
+const eraseShape = document.querySelector(".erase-shape");
+const clearShape = document.querySelector(".clear-shape");
+const shapeOutline = document.querySelector(".shape polygon");
+const anchorLayer = document.querySelector(".anchors");
 const ctx = canvas.getContext("2d");
 
 let brush = null;
 let mode = "fill";
 let stroke = null;
+let anchors = [];
 let zoom = 1;
 let pointer = null;
 let pinchStart = 1;
@@ -75,7 +83,7 @@ function render() {
 function renderDots() {
   dots.replaceChildren(
     ...handNumbers.flatMap((entry, index) => {
-      if (entry.path) return [];
+      if (entry.x === undefined) return [];
       const dot = document.createElement("button");
       dot.type = "button";
       dot.className = "dot";
@@ -104,8 +112,9 @@ function plural(count, word) {
 
 function describe(prefix = "") {
   const strokes = handNumbers.filter((entry) => entry.path).length;
-  const fills = handNumbers.length - strokes;
-  const placed = `${plural(fills, "fill")} and ${plural(strokes, "stroke")} by hand, ${coverage()}% of the canvas has a number.`;
+  const shapes = handNumbers.filter((entry) => entry.polygon).length;
+  const fills = handNumbers.length - strokes - shapes;
+  const placed = `${plural(fills, "fill")}, ${plural(strokes, "stroke")} and ${plural(shapes, "shape")} by hand, ${coverage()}% of the canvas has a number.`;
   status.textContent = prefix ? `${prefix} ${placed}` : placed;
 }
 
@@ -158,14 +167,55 @@ function brushRadius() {
 function selectMode(next) {
   mode = next;
   for (const button of modeButtons) button.setAttribute("aria-checked", String(button.dataset.mode === mode));
-  sizeControl.hidden = mode === "fill";
-  board.classList.toggle("painting", mode !== "fill");
+  sizeControl.hidden = !isBrushMode();
+  shapeActions.hidden = mode !== "shape";
+  board.classList.toggle("painting", isBrushMode());
+  board.classList.toggle("shaping", mode === "shape");
   hint.textContent = HINTS[mode];
+  setAnchors([]);
+}
+
+function isBrushMode() {
+  return mode === "paint" || mode === "erase";
+}
+
+function drawShape(hover = null) {
+  const points = hover ? [...anchors, hover] : anchors;
+  shapeOutline.setAttribute("points", points.map(({ x, y }) => `${x},${y}`).join(" "));
+}
+
+function setAnchors(next) {
+  anchors = next;
+  drawShape();
+  anchorLayer.replaceChildren(
+    ...anchors.map(({ x, y }) => {
+      const anchor = document.createElement("span");
+      anchor.className = "anchor";
+      anchor.style.left = `${(x / meta.width) * 100}%`;
+      anchor.style.top = `${(y / meta.height) * 100}%`;
+      return anchor;
+    }),
+  );
+  updateShapeActions();
+}
+
+function updateShapeActions() {
+  const closed = anchors.length >= 3;
+  fillShape.textContent = brush === null ? "Fill with a number" : `Fill with ${brush}`;
+  fillShape.disabled = !closed || brush === null;
+  eraseShape.disabled = !closed;
+  clearShape.disabled = anchors.length === 0;
+}
+
+function applyShape(n) {
+  const polygon = anchors.map(({ x, y }) => [Math.round(x / meta.scale), Math.round(y / meta.scale)]);
+  setAnchors([]);
+  save([...handNumbers, { n, polygon }], n ? `Filled a shape with ${n}.` : "Erased inside the shape.");
 }
 
 function moveRing(event) {
   const rect = board.getBoundingClientRect();
-  brushRing.hidden = mode === "fill";
+  brushRing.hidden = !isBrushMode();
   brushRing.style.width = brushRing.style.height = `${brushSize.value}px`;
   brushRing.style.left = `${event.clientX - rect.left}px`;
   brushRing.style.top = `${event.clientY - rect.top}px`;
@@ -190,6 +240,7 @@ function selectBrush(number) {
     button.setAttribute("aria-checked", String(value === brush));
     button.tabIndex = value === (brush ?? 1) ? 0 : -1;
   }
+  updateShapeActions();
   render();
 }
 
@@ -227,6 +278,7 @@ savedVersion = loaded.headers.get("ETag");
 handNumbers = await loaded.json();
 canvas.width = preview.canvas.width = meta.width;
 canvas.height = preview.canvas.height = meta.height;
+shapeOutline.ownerSVGElement.setAttribute("viewBox", `0 0 ${meta.width} ${meta.height}`);
 board.style.aspectRatio = `${meta.width} / ${meta.height}`;
 
 for (let number = 1; number <= MAX_NUMBER; number++) {
@@ -250,6 +302,7 @@ numberGrid.addEventListener("keydown", (event) => {
 });
 
 canvas.addEventListener("click", (event) => {
+  if (mode === "shape") return setAnchors([...anchors, canvasPoint(event)]);
   if (mode !== "fill") return;
   if (brush === null) {
     status.textContent = "Pick a number first, then click the area it belongs to.";
@@ -261,7 +314,7 @@ canvas.addEventListener("click", (event) => {
 });
 
 canvas.addEventListener("pointerdown", (event) => {
-  if (mode === "fill" || event.button !== 0) return;
+  if (!isBrushMode() || event.button !== 0) return;
   if (mode === "paint" && brush === null) {
     status.textContent = "Pick a number first, then drag to paint it.";
     return;
@@ -289,6 +342,7 @@ canvas.addEventListener("pointercancel", () => {
 canvas.addEventListener("pointermove", (event) => {
   moveRing(event);
   const { x, y } = canvasPoint(event);
+  if (mode === "shape" && anchors.length) drawShape({ x, y });
   if (stroke) {
     const last = stroke.points.at(-1);
     if (Math.hypot(x - last.x, y - last.y) >= Math.max(2, stroke.r * meta.scale * 0.3)) drawStrokeTo({ x, y });
@@ -299,6 +353,19 @@ canvas.addEventListener("pointermove", (event) => {
 canvas.addEventListener("pointerleave", () => {
   readout.textContent = "";
   brushRing.hidden = true;
+  drawShape();
+});
+
+fillShape.addEventListener("click", () => applyShape(brush));
+eraseShape.addEventListener("click", () => applyShape(0));
+clearShape.addEventListener("click", () => setAnchors([]));
+
+addEventListener("keydown", (event) => {
+  if (mode !== "shape" || !anchors.length || event.target instanceof HTMLInputElement) return;
+  if (event.key === "Backspace") setAnchors(anchors.slice(0, -1));
+  else if (event.key === "Escape") setAnchors([]);
+  else return;
+  event.preventDefault();
 });
 
 for (const button of modeButtons) button.addEventListener("click", () => selectMode(button.dataset.mode));

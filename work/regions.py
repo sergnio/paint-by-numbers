@@ -26,7 +26,8 @@ def segment(img, numbers, erased, by_hand=()):
         if len(v) > 1 and areas[c] < 0.02 * comp.size: split_leak(lm, comp, barrier, stats[c], c, seeds[c])
     lm = cv2.morphologyEx(lm, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))  # fill line gaps between same-number pixels
     for d in by_hand:  # in the order they were made, so a later fix wins
-        if "path" in d: paint_by_hand(lm, d)
+        if "polygon" in d: cv2.fillPoly(lm, [np.array(d["polygon"], np.int32)], d["n"])
+        elif "path" in d: paint_by_hand(lm, d)
         else: fill_by_hand(lm, comp, areas, d, img)
     return lm, votes, areas
 
