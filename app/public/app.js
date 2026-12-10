@@ -113,10 +113,13 @@ function showPanels(next) {
 }
 
 async function selectMode(next) {
+  const leaving = next !== mode;
   showPanels(next);
   history.replaceState(null, "", next === "edit" ? "#edit" : location.pathname);
-  find.leave();
-  edit?.leave();
+  if (leaving) {
+    find.leave();
+    edit?.leave();
+  }
   if (next === "edit" && !edit) {
     showEditFailure(null);
     editStatus.textContent = "Loading canvas…";
