@@ -1,4 +1,4 @@
-import { readLabels } from "./painting.js";
+import { refreshLabels } from "./painting.js";
 import { STROKE_COLORS } from "./picture-layers.js";
 
 const HINTS = {
@@ -72,9 +72,7 @@ export function setUpEditMode({ painting, picker, board, saved, isActive, onLabe
   }
 
   function coverage() {
-    let covered = 0;
-    for (const label of painting.labels) if (label) covered++;
-    return Math.round((covered / painting.labels.length) * 100);
+    return Math.round(painting.coverage * 100);
   }
 
   function describe(prefix = "") {
@@ -113,7 +111,7 @@ export function setUpEditMode({ painting, picker, board, saved, isActive, onLabe
         status.textContent = `Could not save: ${body.error ?? response.statusText}`;
         return;
       }
-      painting.labels = await readLabels();
+      await refreshLabels(painting);
       onLabelsChanged();
       if (!stroke) preview.clearRect(0, 0, width, height);
       describe(message);

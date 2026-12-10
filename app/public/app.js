@@ -3,7 +3,7 @@ import { loadHandNumbers, setUpEditMode } from "./edit-mode.js";
 import { setUpFindMode } from "./find-mode.js";
 import { setUpFinishedSwitch } from "./finished-view.js";
 import { setUpNumberPicker } from "./number-picker.js";
-import { loadPainting, numbersIn } from "./painting.js";
+import { loadPainting, refreshLabels } from "./painting.js";
 import { createPictureRenderer } from "./picture-layers.js";
 
 const board = document.querySelector(".board");
@@ -18,8 +18,7 @@ showPanels(location.hash === "#edit" ? "edit" : "find");
 
 // Edit mode loads its saved hand edits only when first opened, so Find starts as fast as it can.
 const handNumbersRequest = mode === "edit" ? loadHandNumbers() : null;
-const painting = await loadPainting();
-const picture = createPictureRenderer(photo, painting);
+const { painting, picture } = await loadPicture();
 board.style.aspectRatio = `${painting.width} / ${painting.height}`;
 document.documentElement.style.setProperty("--picture-height-per-width", painting.height / painting.width);
 
@@ -37,10 +36,29 @@ let edit = null;
 let editLoading = null;
 
 function openEdit() {
-  editLoading ??= (handNumbersRequest ?? loadHandNumbers()).then((saved) => {
+  // Another tab may have saved since this page loaded, so the label map is rechecked alongside the saved edits.
+  editLoading ??= Promise.all([handNumbersRequest ?? loadHandNumbers(), refreshLabels(painting)]).then(([saved, labelsChanged]) => {
+    if (labelsChanged) onLabelsChanged();
     edit = setUpEditMode({ painting, picker, board, saved, isActive: () => !isFinding(), onLabelsChanged });
   });
   return editLoading;
+}
+
+async function loadPicture() {
+  try {
+    const painting = await loadPainting();
+    return { painting, picture: createPictureRenderer(photo, painting, { onRestored: render }) };
+  } catch (error) {
+    for (const status of document.querySelectorAll(".status")) {
+      status.textContent = `The picture could not be shown. ${error.message}`;
+      status.classList.add("failed");
+      status.setAttribute("role", "alert");
+    }
+    document.body.dataset.failed = "";
+    console.error(error);
+    // Never settles, so the rest of the page, which needs the picture, does not start.
+    return new Promise(() => {});
+  }
 }
 
 function render() {
@@ -57,7 +75,6 @@ function numberChanged() {
 
 function onLabelsChanged() {
   picture.setLabels(painting.labels);
-  painting.numbers = numbersIn(painting.labels);
   find.labelsChanged();
   refreshAvailableNumbers();
   render();
