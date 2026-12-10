@@ -22,7 +22,12 @@ Then open http://localhost:8642.
 .venv/bin/python work/label_server.py
 ```
 
-Then open http://localhost:8643/label.html. Areas with no number are tinted pink. Pick a number, click an area, and the label map rebuilds in a couple of seconds. Click a dot to remove it. Clicks are saved to `work/hand_numbers.json`.
+Then open http://localhost:8643/label.html. Areas with no number are tinted pink. The label map rebuilds in a couple of seconds after each change, and everything is saved to `work/hand_numbers.json`.
+
+- **Fill area:** pick a number and click an area to give the whole area that number. Click a dot to remove it.
+- **Paint:** pick a number and drag to paint it by hand where the outlines are wrong or hidden under paint.
+- **Erase:** drag to clear numbers from where you drag.
+- **Undo** removes the last change.
 
 ## How the data was made
 

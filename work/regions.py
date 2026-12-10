@@ -24,20 +24,31 @@ def segment(img, numbers, erased, by_hand=()):
     lm = lut[comp]
     for c, v in votes.items():
         if len(v) > 1 and areas[c] < 0.02 * comp.size: split_leak(lm, comp, barrier, stats[c], c, seeds[c])
-    for d in by_hand: fill_by_hand(lm, comp, areas, d, img)
     lm = cv2.morphologyEx(lm, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))  # fill line gaps between same-number pixels
+    for d in by_hand:  # in the order they were made, so a later fix wins
+        if "path" in d: paint_by_hand(lm, d)
+        else: fill_by_hand(lm, comp, areas, d, img)
     return lm, votes, areas
 
 
 def fill_by_hand(lm, comp, areas, d, img):
     """A clicked number wins the outlined area around the click, or for paint that hides the outline, the patch of matching color."""
     c, x, y = area_at(comp, [d["x"] - 6, d["y"] - 6, 13, 13])
-    if c and 2000 < areas[c] < 0.02 * comp.size: lm[comp == c] = d["n"]; return
-    r = 400; x0, y0 = max(d["x"] - r, 0), max(d["y"] - r, 0)
-    patch = cv2.medianBlur(img[y0:d["y"] + r, x0:d["x"] + r], 15)
-    mask = np.zeros((patch.shape[0] + 2, patch.shape[1] + 2), np.uint8)
-    cv2.floodFill(patch, mask, (d["x"] - x0, d["y"] - y0), 0, (6,) * 3, (6,) * 3, 4 | cv2.FLOODFILL_MASK_ONLY | (1 << 8))
-    lm[y0:d["y"] + r, x0:d["x"] + r][mask[1:-1, 1:-1] > 0] = d["n"]
+    if c and 2000 < areas[c] < 0.02 * comp.size: region = comp == c
+    else:
+        r = 400; x0, y0 = max(d["x"] - r, 0), max(d["y"] - r, 0)
+        patch = cv2.medianBlur(img[y0:d["y"] + r, x0:d["x"] + r], 15)
+        mask = np.zeros((patch.shape[0] + 2, patch.shape[1] + 2), np.uint8)
+        cv2.floodFill(patch, mask, (d["x"] - x0, d["y"] - y0), 0, (6,) * 3, (6,) * 3, 4 | cv2.FLOODFILL_MASK_ONLY | (1 << 8))
+        region = np.zeros(lm.shape, bool); region[y0:d["y"] + r, x0:d["x"] + r] = mask[1:-1, 1:-1] > 0
+    lm[cv2.morphologyEx(region.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8)) > 0] = d["n"]
+
+
+def paint_by_hand(lm, d):
+    """A freehand brush stroke sets every pixel it covers; number 0 erases."""
+    points = np.array(d["path"], np.int32)
+    cv2.polylines(lm, [points], False, d["n"], thickness=2 * d["r"], lineType=cv2.LINE_8)
+    for x, y in points: cv2.circle(lm, (int(x), int(y)), d["r"], d["n"], -1)
 
 
 def area_at(comp, box):
