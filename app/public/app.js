@@ -12,12 +12,13 @@ const modeButtons = document.querySelectorAll("[data-page-mode]");
 const findPanel = document.querySelector(".find-panel");
 const editPanel = document.querySelector(".edit-panel");
 const showMissing = document.querySelector(".show-missing");
+const editStatus = document.querySelector(".edit-status");
 
 let mode = null;
 showPanels(location.hash === "#edit" ? "edit" : "find");
 
 // Edit mode loads its saved hand edits only when first opened, so Find starts as fast as it can.
-const handNumbersRequest = mode === "edit" ? loadHandNumbers() : null;
+let handNumbersRequest = mode === "edit" ? loadHandNumbers() : null;
 const { painting, picture } = await loadPicture();
 board.style.aspectRatio = `${painting.width} / ${painting.height}`;
 document.documentElement.style.setProperty("--picture-height-per-width", painting.height / painting.width);
@@ -35,11 +36,20 @@ const find = setUpFindMode({ painting, picker, board, isActive: isFinding });
 let edit = null;
 let editLoading = null;
 
+function takeHandNumbersRequest() {
+  const request = handNumbersRequest ?? loadHandNumbers();
+  handNumbersRequest = null;
+  return request;
+}
+
 function openEdit() {
   // Another tab may have saved since this page loaded, so the label map is rechecked alongside the saved edits.
-  editLoading ??= Promise.all([handNumbersRequest ?? loadHandNumbers(), refreshLabels(painting)]).then(([saved, labelsChanged]) => {
+  editLoading ??= Promise.all([takeHandNumbersRequest(), refreshLabels(painting)]).then(([saved, labelsChanged]) => {
     if (labelsChanged) onLabelsChanged();
     edit = setUpEditMode({ painting, picker, board, saved, isActive: () => !isFinding(), onLabelsChanged });
+  }).catch((error) => {
+    editLoading = null;
+    throw error;
   });
   return editLoading;
 }
@@ -58,6 +68,15 @@ async function loadPicture() {
     console.error(error);
     // Never settles, so the rest of the page, which needs the picture, does not start.
     return new Promise(() => {});
+  }
+}
+
+function showEditFailure(message) {
+  editStatus.classList.toggle("failed", message !== null);
+  if (message === null) editStatus.removeAttribute("role");
+  else {
+    editStatus.setAttribute("role", "alert");
+    editStatus.textContent = message;
   }
 }
 
@@ -98,7 +117,17 @@ async function selectMode(next) {
   history.replaceState(null, "", next === "edit" ? "#edit" : location.pathname);
   find.leave();
   edit?.leave();
-  if (next === "edit") await openEdit();
+  if (next === "edit" && !edit) {
+    showEditFailure(null);
+    editStatus.textContent = "Loading canvas…";
+    try {
+      await openEdit();
+    } catch (error) {
+      console.error(error);
+      if (mode === "edit") showEditFailure(`Edit could not load. ${error.message} Press Edit to try again.`);
+      return;
+    }
+  }
   if (mode !== next) return;
   if (isFinding()) zoom.fit();
   zoom.sizeBoard();

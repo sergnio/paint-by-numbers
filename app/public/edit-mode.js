@@ -111,7 +111,13 @@ export function setUpEditMode({ painting, picker, board, saved, isActive, onLabe
         status.textContent = `Could not save: ${body.error ?? response.statusText}`;
         return;
       }
-      await refreshLabels(painting);
+      try {
+        await refreshLabels(painting);
+      } catch (error) {
+        console.error(error);
+        status.textContent = `Saved, but the updated picture could not be loaded. ${error.message} Reload the page to see it.`;
+        return;
+      }
       onLabelsChanged();
       if (!stroke) preview.clearRect(0, 0, width, height);
       describe(message);
