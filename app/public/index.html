@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Paint by numbers finder</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -18,7 +19,8 @@
     </section>
     <div class="stage">
       <div class="frame">
-        <canvas aria-label="Painting with matching regions highlighted"></canvas>
+        <canvas class="photo" aria-label="Painting with matching regions highlighted"></canvas>
+        <canvas class="finished" aria-label="Finished picture with matching regions highlighted"></canvas>
         <div class="lens" hidden></div>
       </div>
       <canvas class="zoom" aria-hidden="true" hidden></canvas>
