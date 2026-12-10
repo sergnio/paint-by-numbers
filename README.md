@@ -28,6 +28,7 @@ Then open http://localhost:8643/label.html. Areas with no number are tinted pink
 - **Paint:** pick a number and drag to paint it by hand where the outlines are wrong or hidden under paint.
 - **Erase:** drag to clear numbers from where you drag.
 - **Undo** removes the last change.
+- **Zoom:** with the pointer over the picture, pinch, Cmd+scroll, or press Cmd+plus, Cmd+minus, or Cmd+0 to zoom just the picture.
 
 ## How the data was made
 

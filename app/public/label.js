@@ -3,7 +3,9 @@ const MISSING_TINT = 0.5;
 const BRUSH = [255, 210, 63];
 const BRUSH_TINT = 0.45;
 const MAX_NUMBER = 23;
-const ZOOM_STEPS = [1, 1.5, 2, 3, 4, 6];
+const MAX_ZOOM = 8;
+const BUTTON_ZOOM = 1.5;
+const KEY_ZOOM = 1.25;
 const HINTS = {
   fill: "Pick a number, then click an area to give it that number. Click a dot to remove it.",
   paint: "Pick a number, then drag over the picture to paint that number where you drag.",
@@ -30,7 +32,9 @@ const ctx = canvas.getContext("2d");
 let brush = null;
 let mode = "fill";
 let stroke = null;
-let zoomStep = 0;
+let zoom = 1;
+let pointer = null;
+let pinchStart = 1;
 let handNumbers = [];
 let savedVersion = null;
 let saving = Promise.resolve();
@@ -196,15 +200,22 @@ function sizeBoard() {
     height: scroller.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom),
   };
   const fitWidth = Math.min(room.width, (room.height * meta.width) / meta.height);
-  board.style.width = `${fitWidth * ZOOM_STEPS[zoomStep]}px`;
+  board.style.width = `${fitWidth * zoom}px`;
 }
 
-function setZoom(step) {
-  const before = { x: scroller.scrollLeft + scroller.clientWidth / 2, y: scroller.scrollTop + scroller.clientHeight / 2 };
-  const ratio = ZOOM_STEPS[step] / ZOOM_STEPS[zoomStep];
-  zoomStep = step;
+function scrollerCenter() {
+  const rect = scroller.getBoundingClientRect();
+  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+}
+
+function setZoom(next, anchor = scrollerCenter()) {
+  const before = board.getBoundingClientRect();
+  const spot = { x: (anchor.x - before.left) / before.width, y: (anchor.y - before.top) / before.height };
+  zoom = Math.min(MAX_ZOOM, Math.max(1, next));
   sizeBoard();
-  scroller.scrollTo(before.x * ratio - scroller.clientWidth / 2, before.y * ratio - scroller.clientHeight / 2);
+  const after = board.getBoundingClientRect();
+  scroller.scrollLeft += after.left + spot.x * after.width - anchor.x;
+  scroller.scrollTop += after.top + spot.y * after.height - anchor.y;
 }
 
 status.textContent = "Loading canvas…";
@@ -296,9 +307,39 @@ undoButton.addEventListener("click", () => save(handNumbers.slice(0, -1), "Undid
 for (const button of document.querySelectorAll("[data-zoom]")) {
   button.addEventListener("click", () => {
     const direction = Number(button.dataset.zoom);
-    setZoom(direction === 0 ? 0 : Math.max(0, Math.min(ZOOM_STEPS.length - 1, zoomStep + direction)));
+    setZoom(direction === 0 ? 1 : zoom * BUTTON_ZOOM ** direction);
   });
 }
+
+scroller.addEventListener("pointermove", (event) => (pointer = { x: event.clientX, y: event.clientY }));
+scroller.addEventListener("pointerleave", () => (pointer = null));
+
+scroller.addEventListener(
+  "wheel",
+  (event) => {
+    if (!event.ctrlKey && !event.metaKey) return;
+    event.preventDefault();
+    setZoom(zoom * Math.exp(-event.deltaY * 0.01), { x: event.clientX, y: event.clientY });
+  },
+  { passive: false },
+);
+
+// Safari reports trackpad pinches as gesture events instead of ctrl+wheel.
+scroller.addEventListener("gesturestart", (event) => {
+  event.preventDefault();
+  pinchStart = zoom;
+});
+scroller.addEventListener("gesturechange", (event) => {
+  event.preventDefault();
+  setZoom(pinchStart * event.scale, { x: event.clientX, y: event.clientY });
+});
+
+addEventListener("keydown", (event) => {
+  const direction = { "=": 1, "+": 1, "-": -1, _: -1, 0: 0 }[event.key];
+  if (!pointer || !(event.metaKey || event.ctrlKey) || direction === undefined) return;
+  event.preventDefault();
+  setZoom(direction === 0 ? 1 : zoom * KEY_ZOOM ** direction, pointer);
+});
 
 showMissing.addEventListener("change", render);
 addEventListener("resize", sizeBoard);
