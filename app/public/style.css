@@ -112,3 +112,54 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .numbers { grid-template-columns: repeat(8, 1fr); }
   .stage { justify-content: center; }
 }
+
+.back { margin-left: auto; font-size: 13px; color: var(--muted); }
+
+.back:hover { color: var(--text); }
+
+body.labeling { height: 100vh; }
+
+.toggle { display: flex; align-items: center; gap: 8px; margin-top: 16px; font-size: 13px; }
+
+.readout { margin: 12px 0 0; min-height: 1.5em; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+.zoom-controls { display: flex; gap: 6px; margin-top: 16px; }
+
+.zoom-controls button {
+  flex: 1;
+  height: 34px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.zoom-controls button:hover { border-color: var(--muted); }
+
+.scroller { flex: 1; min-width: 0; min-height: 0; overflow: auto; padding: 16px; }
+
+.board { position: relative; }
+
+.board canvas { display: block; width: 100%; height: 100%; border-radius: 6px; cursor: crosshair; }
+
+.dot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #111;
+  background: var(--accent);
+  border: 2px solid #111;
+  border-radius: 11px;
+  cursor: pointer;
+}
+
+.dot:hover { background: #fff; }

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Label missing numbers</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="labeling">
+  <header>
+    <h1>Label missing numbers</h1>
+    <a class="back" href="./">Back to the finder</a>
+  </header>
+  <main>
+    <section class="picker" aria-label="Number to place">
+      <div class="numbers" role="radiogroup" aria-label="Number to place"></div>
+      <label class="toggle"><input type="checkbox" class="show-missing" checked> Tint areas with no number</label>
+      <p class="readout" aria-live="polite"></p>
+      <p class="status" aria-live="polite"></p>
+      <p class="hint">Pick a number, then click an area to give it that number. Click a dot to remove it.</p>
+      <div class="zoom-controls" role="group" aria-label="Zoom">
+        <button type="button" data-zoom="-1" aria-label="Zoom out">−</button>
+        <button type="button" data-zoom="0">Fit</button>
+        <button type="button" data-zoom="1" aria-label="Zoom in">+</button>
+      </div>
+    </section>
+    <div class="scroller">
+      <div class="board">
+        <canvas aria-label="Painting with unlabeled areas tinted"></canvas>
+        <div class="dots"></div>
+      </div>
+    </div>
+  </main>
+  <script type="module" src="label.js"></script>
+</body>
+</html>

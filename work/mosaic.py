@@ -1,24 +1,8 @@
 import cv2, numpy as np, json
 from mosaic_solve import apply
-from mosaic_warp import Hs, fit
+from mosaic_map import Hs, PW, PH, W, H, from_square, fields, to_square, place_box
 # Combine the six photos into one image in photo 3's frame, plus every number box placed into it.
-PW, PH = 4032, 3024
 STEP = 16
-fields, matches = fit()
-
-def to_mosaic(p, pts):
-    y = apply(Hs[p], pts)
-    return y + fields[p](y)
-
-# Printed canvas border corners (TL, TR, BR, BL), read off the crop marks of the unsquared mosaic.
-corners = np.float64([[0, 0], [PW, 0], [PW, PH], [0, PH]])
-origin = np.floor(np.vstack([to_mosaic(p, corners) for p in Hs]).min(0))
-BORDER = np.float64([[733, 220], [6253, 385], [6490, 7200], [340, 7834]]) + origin
-CW, CH, MARGIN = 4000, 5000, 40
-W, H = CW + 2 * MARGIN, CH + 2 * MARGIN
-square = np.float64([[0, 0], [CW, 0], [CW, CH], [0, CH]]) + MARGIN
-to_square = cv2.getPerspectiveTransform(BORDER.astype(np.float32), square.astype(np.float32))
-from_square = np.linalg.inv(to_square)
 print("output", W, H)
 
 gy, gx = np.mgrid[0:H + STEP:STEP, 0:W + STEP:STEP].astype(np.float64)
@@ -81,8 +65,5 @@ cv2.imwrite("work/mosaic_owner.png", owner)
 
 placed = []
 for d in json.load(open("work/numbers.json")):
-    x, y, w, h = d["box"]
-    q = apply(to_square, to_mosaic(d["photo"], np.float64([[x, y], [x + w, y], [x + w, y + h], [x, y + h]])))
-    (bx0, by0), (bx1, by1) = np.floor(q.min(0)), np.ceil(q.max(0))
-    placed.append({"photo": d["photo"], "n": d["n"], "box": [int(bx0), int(by0), int(bx1 - bx0), int(by1 - by0)]})
+    placed.append({"photo": d["photo"], "n": d["n"], "box": place_box(d["photo"], d["box"])})
 json.dump(placed, open("work/mosaic_numbers.json", "w"))

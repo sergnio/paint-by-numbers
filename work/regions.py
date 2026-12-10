@@ -1,9 +1,9 @@
-import json, sys, cv2, numpy as np
+import json, os, sys, cv2, numpy as np
 from collections import Counter, defaultdict
 # Label maps: each pixel holds the number of the outlined region it belongs to (0 = unknown).
 
 
-def segment(img, numbers, erased):
+def segment(img, numbers, erased, by_hand=()):
     g = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     ink = cv2.adaptiveThreshold(g, 255, cv2.ADAPTIVE_THRESH_MEAN_C, cv2.THRESH_BINARY_INV, 31, 12)
     edges = cv2.Canny(cv2.GaussianBlur(img, (5, 5), 0), 40, 100)
@@ -16,16 +16,39 @@ def segment(img, numbers, erased):
     n, comp, stats, _ = cv2.connectedComponentsWithStats((barrier == 0).astype(np.uint8), connectivity=4)
     votes, seeds = defaultdict(Counter), defaultdict(list)
     for d in numbers:
-        x, y, w, h = d["box"]; c = comp[y + h // 2, x + w // 2]
-        if c: votes[c][d["n"]] += 1; seeds[c].append((x + w // 2, y + h // 2, d["n"]))
+        c, sx, sy = area_at(comp, d["box"])
+        if c: votes[c][d["n"]] += 1; seeds[c].append((sx, sy, d["n"]))
     lut = np.zeros(n, np.uint8); areas = stats[:, cv2.CC_STAT_AREA]
     for c, v in votes.items():
         if areas[c] < 0.02 * comp.size: lut[c] = v.most_common(1)[0][0]
     lm = lut[comp]
     for c, v in votes.items():
         if len(v) > 1 and areas[c] < 0.02 * comp.size: split_leak(lm, comp, barrier, stats[c], c, seeds[c])
+    for d in by_hand: fill_by_hand(lm, comp, areas, d, img)
     lm = cv2.morphologyEx(lm, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))  # fill line gaps between same-number pixels
     return lm, votes, areas
+
+
+def fill_by_hand(lm, comp, areas, d, img):
+    """A clicked number wins the outlined area around the click, or for paint that hides the outline, the patch of matching color."""
+    c, x, y = area_at(comp, [d["x"] - 6, d["y"] - 6, 13, 13])
+    if c and 2000 < areas[c] < 0.02 * comp.size: lm[comp == c] = d["n"]; return
+    r = 400; x0, y0 = max(d["x"] - r, 0), max(d["y"] - r, 0)
+    patch = cv2.medianBlur(img[y0:d["y"] + r, x0:d["x"] + r], 15)
+    mask = np.zeros((patch.shape[0] + 2, patch.shape[1] + 2), np.uint8)
+    cv2.floodFill(patch, mask, (d["x"] - x0, d["y"] - y0), 0, (6,) * 3, (6,) * 3, 4 | cv2.FLOODFILL_MASK_ONLY | (1 << 8))
+    lm[y0:d["y"] + r, x0:d["x"] + r][mask[1:-1, 1:-1] > 0] = d["n"]
+
+
+def area_at(comp, box):
+    """The area a box sits in, and a pixel of it: the box center, or else the box's most common area."""
+    x, y, w, h = box; cx, cy = x + w // 2, y + h // 2
+    if comp[cy, cx]: return comp[cy, cx], cx, cy
+    x0, y0 = max(x, 0), max(y, 0); patch = comp[y0:y + h, x0:x + w]
+    ids = patch[patch > 0]
+    if not ids.size: return 0, cx, cy
+    c = np.bincount(ids).argmax(); pixels = np.argwhere(patch == c); py, px = pixels[len(pixels) // 2]
+    return c, x0 + px, y0 + py
 
 
 def merge_readings(seeds, radius=30):
@@ -71,11 +94,14 @@ MARGIN = 40  # blank space around the printed border, same as in mosaic.py
 def mosaic_label_map():
     img = cv2.imread("work/mosaic.png"); owner = cv2.imread("work/mosaic_owner.png", 0)
     H, W = owner.shape
-    inside = [d for d in json.load(open("work/mosaic_numbers.json"))
-              if 0 <= d["box"][0] and 0 <= d["box"][1] and d["box"][0] + d["box"][2] < W and d["box"][1] + d["box"][3] < H]
+    def fits(d): return 0 <= d["box"][0] and 0 <= d["box"][1] and d["box"][0] + d["box"][2] < W and d["box"][1] + d["box"][3] < H
+    inside = [d for d in json.load(open("work/mosaic_numbers.json")) if fits(d)]
     # Only the photo that supplies those pixels has its digit boxes lined up exactly; the rest just vote.
     shown = [d for d in inside if owner[d["box"][1] + d["box"][3] // 2, d["box"][0] + d["box"][2] // 2] == d["photo"]]
-    lm, votes, areas = segment(img, inside, shown)
+    # Printed numbers OCR missed, read by eye from photo close-ups; they vote but leave the outlines alone.
+    by_eye = [d for d in json.load(open("work/eye_numbers.json")) if fits(d)]
+    by_hand = json.load(open("work/hand_numbers.json")) if os.path.exists("work/hand_numbers.json") else []
+    lm, votes, areas = segment(img, inside + by_eye, shown, by_hand)
     outside = np.ones_like(lm, bool); outside[MARGIN:H - MARGIN, MARGIN:W - MARGIN] = False
     lm[outside] = 0
     return img, lm, votes, areas

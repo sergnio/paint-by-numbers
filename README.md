@@ -16,6 +16,14 @@ python3 -m http.server 8642 --directory app/public
 
 Then open http://localhost:8642.
 
+## Label missing numbers
+
+```sh
+.venv/bin/python work/label_server.py
+```
+
+Then open http://localhost:8643/label.html. Areas with no number are tinted pink. Pick a number, click an area, and the label map rebuilds in a couple of seconds. Click a dot to remove it. Clicks are saved to `work/hand_numbers.json`.
+
 ## How the data was made
 
 - `work/photo1..6.jpg` are the six canvas photos, which overlap to cover the whole canvas and are stitched into one image.
@@ -24,15 +32,15 @@ Then open http://localhost:8642.
 - `work/finalize.py` writes `work/numbers.json`, the final list of numbers and their positions.
 - `work/mosaic_pairs.py` matches points between overlapping photos, `work/mosaic_solve.py` lines the photos up, and `work/mosaic_warp.py` bends each one slightly so the overlaps agree.
 - `work/mosaic.py` stitches the photos into one squared-up image of the canvas (`work/mosaic.png`) and moves every number onto it. Run it from the project root with `PYTHONPATH=work`.
+- `work/eye_numbers.json` holds numbers OCR missed, read by eye from close-ups of the photos.
 - `work/regions.py` grows each number out to its outlined area, and `work/export.py` writes the app's image and label map.
 
 ## Known gaps
 
-- Numbers hidden under paint, or too blurry to read, have no highlight. Only two 4s were read and both lose to a neighboring number, so the 4 button is off.
+- Numbers hidden under paint, or too blurry to read, have no highlight until someone labels them by hand.
 - The top-right corner and the thin left and right edges are hard to read in every photo.
 - Paint texture sometimes breaks an area into speckles or lets it spill into a neighbor.
 
 ## Later
 
 - Hover over the photo to see which number is at that spot. The label maps already store a number per pixel, so this is a lookup on mouse move.
-- Click an area to fix a wrong or missing number.
