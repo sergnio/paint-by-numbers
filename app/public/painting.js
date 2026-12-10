@@ -1,6 +1,7 @@
 const EXACT = { colorSpaceConversion: "none", premultiplyAlpha: "none" };
 
 async function decode(response, options) {
+  if (!response.ok) throw new Error(`${new URL(response.url).pathname.slice(1)} could not be loaded (HTTP ${response.status}).`);
   return createImageBitmap(await response.blob(), options);
 }
 
