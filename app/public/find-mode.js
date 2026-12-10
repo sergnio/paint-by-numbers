@@ -1,5 +1,3 @@
-import { shownPicture } from "./finished-view.js";
-
 const ZOOM_PIXELS_PER_CANVAS_PIXEL = 1.4;
 const ZOOM_MIN_MAGNIFICATION = 3;
 const ZOOM_GAP = 16;
@@ -78,7 +76,7 @@ export function setUpFindMode({ painting, picker, board, isActive }) {
     if (zoomView.width !== pixels) zoomView.width = zoomView.height = pixels;
     zoomCtx.imageSmoothingQuality = "high";
     const source = lensSize * canvasPerScreen;
-    zoomCtx.drawImage(shownPicture(board), lensLeft * canvasPerScreen, lensTop * canvasPerScreen, source, source, 0, 0, pixels, pixels);
+    zoomCtx.drawImage(canvas, lensLeft * canvasPerScreen, lensTop * canvasPerScreen, source, source, 0, 0, pixels, pixels);
   }
 
   function setZoomOn(on) {

@@ -4,11 +4,10 @@ import { setUpFindMode } from "./find-mode.js";
 import { setUpFinishedSwitch } from "./finished-view.js";
 import { setUpNumberPicker } from "./number-picker.js";
 import { loadPainting, numbersIn } from "./painting.js";
-import { highlightNumber, tintForLabeling } from "./picture-layers.js";
+import { createPictureRenderer } from "./picture-layers.js";
 
 const board = document.querySelector(".board");
 const photo = board.querySelector(".photo");
-const finished = board.querySelector(".finished");
 const modeButtons = document.querySelectorAll("[data-page-mode]");
 const findPanel = document.querySelector(".find-panel");
 const editPanel = document.querySelector(".edit-panel");
@@ -17,9 +16,10 @@ const showMissing = document.querySelector(".show-missing");
 let mode = null;
 showPanels(location.hash === "#edit" ? "edit" : "find");
 
-const [painting, saved] = await Promise.all([loadPainting(), loadHandNumbers()]);
-photo.width = finished.width = painting.width;
-photo.height = finished.height = painting.height;
+// Edit mode loads its saved hand edits only when first opened, so Find starts as fast as it can.
+const handNumbersRequest = mode === "edit" ? loadHandNumbers() : null;
+const painting = await loadPainting();
+const picture = createPictureRenderer(photo, painting);
 board.style.aspectRatio = `${painting.width} / ${painting.height}`;
 document.documentElement.style.setProperty("--picture-height-per-width", painting.height / painting.width);
 
@@ -31,26 +31,33 @@ const zoom = setUpBoardZoom({
   aspect: painting.width / painting.height,
   isEnabled: () => !isFinding(),
 });
+const finishedView = setUpFinishedSwitch({ buttons: [...document.querySelectorAll(".view-bar [role=radio]")], onChange: render });
 const find = setUpFindMode({ painting, picker, board, isActive: isFinding });
-const edit = setUpEditMode({ painting, picker, board, saved, isActive: () => !isFinding(), onLabelsChanged });
+let edit = null;
+let editLoading = null;
+
+function openEdit() {
+  editLoading ??= (handNumbersRequest ?? loadHandNumbers()).then((saved) => {
+    edit = setUpEditMode({ painting, picker, board, saved, isActive: () => !isFinding(), onLabelsChanged });
+  });
+  return editLoading;
+}
 
 function render() {
-  for (const [target, image] of [[photo, painting.image], [finished, painting.finishedImage]]) {
-    const layer = isFinding()
-      ? highlightNumber(painting, image, picker.selected)
-      : tintForLabeling(painting, image, picker.selected, showMissing.checked);
-    target.getContext("2d").putImageData(layer, 0, 0);
-  }
+  picture.draw({ mode, number: picker.selected, finished: finishedView.isShowing(), showMissing: showMissing.checked });
+  photo.setAttribute("aria-label", `${finishedView.isShowing() ? "Finished picture" : "Painting"} with the picked number highlighted`);
   find.refreshZoom();
 }
 
 function numberChanged() {
   render();
   find.describe();
-  edit.numberChanged();
+  edit?.numberChanged();
 }
 
 function onLabelsChanged() {
+  picture.setLabels(painting.labels);
+  painting.numbers = numbersIn(painting.labels);
   find.labelsChanged();
   refreshAvailableNumbers();
   render();
@@ -58,7 +65,7 @@ function onLabelsChanged() {
 }
 
 function refreshAvailableNumbers() {
-  picker.setAvailable(isFinding() ? numbersIn(painting.labels) : null);
+  picker.setAvailable(isFinding() ? painting.numbers : null);
 }
 
 function showPanels(next) {
@@ -69,11 +76,13 @@ function showPanels(next) {
   editPanel.hidden = mode !== "edit";
 }
 
-function selectMode(next) {
+async function selectMode(next) {
   showPanels(next);
   history.replaceState(null, "", next === "edit" ? "#edit" : location.pathname);
   find.leave();
-  edit.leave();
+  edit?.leave();
+  if (next === "edit") await openEdit();
+  if (mode !== next) return;
   if (isFinding()) zoom.fit();
   zoom.sizeBoard();
   refreshAvailableNumbers();
@@ -84,5 +93,4 @@ function selectMode(next) {
 for (const button of modeButtons) button.addEventListener("click", () => selectMode(button.dataset.pageMode));
 addEventListener("hashchange", () => selectMode(location.hash === "#edit" ? "edit" : "find"));
 showMissing.addEventListener("change", render);
-setUpFinishedSwitch({ board, buttons: [...document.querySelectorAll(".view-bar [role=radio]")], onChange: find.refreshZoom });
 selectMode(mode);
