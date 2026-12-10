@@ -2,6 +2,8 @@
 
 Pick a number and every area on the canvas marked with that number lights up. Click the picture to get a zoom box, and click again to put it away.
 
+Use the switch above the picture, or press O, to flip between the canvas photo and the kit's finished picture. The highlights stay on, so you can see what color each numbered area should end up.
+
 The finished picture, from the kit's listing, is in `app/public/original.webp`.
 
 ## Use it for your own painting

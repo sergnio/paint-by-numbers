@@ -1,4 +1,4 @@
-import { setUpFinishedView, pictureAt } from "./finished-view.js";
+import { setUpFinishedSwitch, shownPicture } from "./finished-view.js";
 
 const HIGHLIGHT = [255, 210, 63];
 const DIM = 0.3;
@@ -141,7 +141,7 @@ function refreshZoom() {
   if (zoomView.width !== pixels) zoomView.width = zoomView.height = pixels;
   zoomCtx.imageSmoothingQuality = "high";
   const source = lensSize * canvasPerScreen;
-  zoomCtx.drawImage(pictureAt(pointer), lensLeft * canvasPerScreen, lensTop * canvasPerScreen, source, source, 0, 0, pixels, pixels);
+  zoomCtx.drawImage(shownPicture(), lensLeft * canvasPerScreen, lensTop * canvasPerScreen, source, source, 0, 0, pixels, pixels);
 }
 
 function trackPointer(event) {
@@ -220,4 +220,4 @@ numberGrid.addEventListener("keydown", (event) => {
 });
 
 update(painting);
-setUpFinishedView({ frame, finished, onChange: refreshZoom });
+setUpFinishedSwitch({ frame, onChange: refreshZoom });
