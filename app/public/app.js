@@ -1,3 +1,5 @@
+import { setUpFinishedView, pictureAt } from "./finished-view.js";
+
 const HIGHLIGHT = [255, 210, 63];
 const DIM = 0.3;
 const TINT = 0.35;
@@ -5,8 +7,10 @@ const MAX_NUMBER = 23;
 
 const numberGrid = document.querySelector(".numbers");
 const status = document.querySelector(".status");
-const canvas = document.querySelector(".frame canvas");
+const canvas = document.querySelector(".frame .photo");
 const ctx = canvas.getContext("2d");
+const finished = document.querySelector(".frame .finished");
+const finishedCtx = finished.getContext("2d");
 
 let selectedNumber = null;
 
@@ -51,9 +55,9 @@ function isEdge(labels, width, i, number) {
   );
 }
 
-function render({ width, height, image, labels }) {
+function render({ width, height, labels }, image, target) {
   if (selectedNumber === null) {
-    ctx.putImageData(image, 0, 0);
+    target.putImageData(image, 0, 0);
     return;
   }
   const out = new ImageData(width, height);
@@ -74,7 +78,7 @@ function render({ width, height, image, labels }) {
     }
     dst[p + 3] = 255;
   }
-  ctx.putImageData(out, 0, 0);
+  target.putImageData(out, 0, 0);
 }
 
 function describe(painting) {
@@ -91,7 +95,8 @@ function update(painting) {
     button.setAttribute("aria-checked", String(number === selectedNumber));
     button.tabIndex = number === (selectedNumber ?? 1) ? 0 : -1;
   }
-  render(painting);
+  render(painting, painting.image, ctx);
+  render(painting, painting.finishedImage, finishedCtx);
   status.textContent = describe(painting);
   refreshZoom();
 }
@@ -136,7 +141,7 @@ function refreshZoom() {
   if (zoomView.width !== pixels) zoomView.width = zoomView.height = pixels;
   zoomCtx.imageSmoothingQuality = "high";
   const source = lensSize * canvasPerScreen;
-  zoomCtx.drawImage(canvas, lensLeft * canvasPerScreen, lensTop * canvasPerScreen, source, source, 0, 0, pixels, pixels);
+  zoomCtx.drawImage(pictureAt(pointer), lensLeft * canvasPerScreen, lensTop * canvasPerScreen, source, source, 0, 0, pixels, pixels);
 }
 
 function trackPointer(event) {
@@ -167,14 +172,27 @@ addEventListener("keydown", (event) => {
 addEventListener("resize", refreshZoom);
 addEventListener("scroll", refreshZoom, { passive: true });
 
+async function readStretched(url, width, height) {
+  const bitmap = await createImageBitmap(await (await fetch(url)).blob());
+  const scratch = new OffscreenCanvas(width, height).getContext("2d");
+  scratch.imageSmoothingQuality = "high";
+  scratch.drawImage(bitmap, 0, 0, width, height);
+  return scratch.getImageData(0, 0, width, height);
+}
+
 status.textContent = "Loading canvas…";
 const meta = await (await fetch("canvas.json")).json();
-const [image, labelImage] = await Promise.all([readPixels("canvas.jpg"), readPixels("canvas-labels.png")]);
+// The kit printed the finished picture stretched to the 4:5 canvas, so stretching it the same way lines it up.
+const [image, labelImage, finishedImage] = await Promise.all([
+  readPixels("canvas.jpg"),
+  readPixels("canvas-labels.png"),
+  readStretched("original.webp", meta.width, meta.height),
+]);
 const labels = new Uint8Array(meta.width * meta.height);
 for (let i = 0; i < labels.length; i++) labels[i] = labelImage.data[i * 4];
-const painting = { width: meta.width, height: meta.height, image, labels, regionCounts: new Map() };
-canvas.width = meta.width;
-canvas.height = meta.height;
+const painting = { width: meta.width, height: meta.height, image, finishedImage, labels, regionCounts: new Map() };
+canvas.width = finished.width = meta.width;
+canvas.height = finished.height = meta.height;
 
 for (let number = 1; number <= MAX_NUMBER; number++) {
   const button = document.createElement("button");
@@ -202,3 +220,4 @@ numberGrid.addEventListener("keydown", (event) => {
 });
 
 update(painting);
+setUpFinishedView({ frame, finished, onChange: refreshZoom });
