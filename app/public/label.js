@@ -32,6 +32,7 @@ let mode = "fill";
 let stroke = null;
 let zoomStep = 0;
 let handNumbers = [];
+let savedVersion = null;
 let saving = Promise.resolve();
 
 async function readPixels(url) {
@@ -112,11 +113,22 @@ function save(next, message) {
   saving = saving.then(async () => {
     const response = await fetch("api/hand-numbers", {
       method: "PUT",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "If-Match": savedVersion },
       body: JSON.stringify(handNumbers),
-    });
-    if (!response.ok) {
-      status.textContent = `Could not save: ${(await response.json()).error ?? response.statusText}`;
+    }).catch(() => null);
+    if (!response) {
+      status.textContent = "Could not reach the label server, so that change was not saved.";
+      return;
+    }
+    savedVersion = response.headers.get("ETag") ?? savedVersion;
+    const body = await response.json();
+    if (response.status === 409) {
+      handNumbers = body.entries;
+      undoButton.disabled = handNumbers.length === 0;
+      renderDots();
+      message = "Edits were made in another window, so this page loaded them instead. Redo your last change.";
+    } else if (!response.ok) {
+      status.textContent = `Could not save: ${body.error ?? response.statusText}`;
       return;
     }
     labels = await readLabels();
@@ -199,7 +211,9 @@ status.textContent = "Loading canvas…";
 const meta = await (await fetch("canvas.json", { cache: "no-store" })).json();
 const image = await readPixels("canvas.jpg");
 let labels = await readLabels();
-handNumbers = await (await fetch("api/hand-numbers")).json();
+const loaded = await fetch("api/hand-numbers", { cache: "no-store" });
+savedVersion = loaded.headers.get("ETag");
+handNumbers = await loaded.json();
 canvas.width = preview.canvas.width = meta.width;
 canvas.height = preview.canvas.height = meta.height;
 board.style.aspectRatio = `${meta.width} / ${meta.height}`;
