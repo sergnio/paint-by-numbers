@@ -43,7 +43,10 @@ export function setUpNumberPicker(grid, onChange) {
     // Numbers outside `available` are greyed out; null makes every number pickable.
     setAvailable(available) {
       for (const button of grid.children) button.disabled = available !== null && !available.has(Number(button.dataset.number));
+      const selectedGone = selected !== null && available !== null && !available.has(selected);
+      if (selectedGone) selected = null;
       refresh();
+      if (selectedGone) onChange(selected);
     },
   };
 }
