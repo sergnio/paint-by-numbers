@@ -1,7 +1,7 @@
 import datetime, hashlib, json, os, subprocess, sys, threading
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-# Serves the app plus label.html, which saves hand edits to work/hand_numbers.json and rebuilds the label map.
+# Serves the whole app; Edit mode saves hand edits to work/hand_numbers.json and rebuilds the label map.
 
 HAND = "work/hand_numbers.json"
 HISTORY = "work/hand_numbers.history.jsonl"
@@ -61,6 +61,6 @@ class Handler(SimpleHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8643
-    print(f"http://localhost:{port}/label.html")
+    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8642
+    print(f"http://localhost:{port}/")
     ThreadingHTTPServer(("", port), partial(Handler, directory="app/public")).serve_forever()

@@ -15,18 +15,14 @@ This repo exists to hopefully help others with an idea, not necessarily to provi
 ## Run it
 
 ```sh
-python3 -m http.server 8642 --directory app/public
-```
-
-Then open http://localhost:8642.
-
-## Label missing numbers
-
-```sh
 .venv/bin/python work/label_server.py
 ```
 
-Then open http://localhost:8643/label.html. Areas with no number are tinted pink. The label map rebuilds in a couple of seconds after each change, and everything is saved to `work/hand_numbers.json`.
+Then open http://localhost:8642. Pick **Find** or **Edit** at the top of the page. A plain static server (`python3 -m http.server 8642 --directory app/public`) also works for Find, but Edit can't save there and says so.
+
+## Label missing numbers
+
+Switch to **Edit** (or open http://localhost:8642/#edit). Areas with no number are tinted pink. The label map rebuilds in a couple of seconds after each change, and everything is saved to `work/hand_numbers.json`.
 
 - **Fill area:** pick a number and click an area to give the whole area that number. Click a dot to remove it.
 - **Paint:** pick a number and drag to paint it by hand where the outlines are wrong or hidden under paint.
@@ -34,6 +30,7 @@ Then open http://localhost:8643/label.html. Areas with no number are tinted pink
 - **Shape:** click to drop points around an area, then fill it with the picked number or erase everything inside. Backspace removes the last point and Esc clears them.
 - **Undo** removes the last change.
 - **Zoom:** with the pointer over the picture, pinch, Cmd+scroll, or press Cmd+plus, Cmd+minus, or Cmd+0 to zoom just the picture.
+- The finished-picture switch works here too, so you can label areas while looking at the colors they should be.
 
 ## How the data was made
 
