@@ -11,7 +11,9 @@ export function setUpFinishedSwitch({ buttons, onChange }) {
   addEventListener("keydown", (event) => {
     if (event.key.toLowerCase() !== "o" || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.target instanceof HTMLInputElement) return;
+    const focusWasInSwitch = buttons.includes(document.activeElement);
     select(!showingFinished);
+    if (focusWasInSwitch) buttons[Number(showingFinished)].focus();
   });
   checkButton(buttons[0]);
   return { isShowing: () => showingFinished };
