@@ -2,6 +2,8 @@
 
 Pick a number and every area on the canvas marked with that number lights up. Click the picture to get a zoom box, and click again to put it away.
 
+The finished picture, from the kit's listing, is in `app/public/original.webp`.
+
 ## Use it for your own painting
 
 If you want to adapt this to work for your own photos, feel free to fork this repo, upload new photos, and have your preferred LLM make the updates to the files.
@@ -27,6 +29,7 @@ Then open http://localhost:8643/label.html. Areas with no number are tinted pink
 - **Fill area:** pick a number and click an area to give the whole area that number. Click a dot to remove it.
 - **Paint:** pick a number and drag to paint it by hand where the outlines are wrong or hidden under paint.
 - **Erase:** drag to clear numbers from where you drag.
+- **Shape:** click to drop points around an area, then fill it with the picked number or erase everything inside. Backspace removes the last point and Esc clears them.
 - **Undo** removes the last change.
 - **Zoom:** with the pointer over the picture, pinch, Cmd+scroll, or press Cmd+plus, Cmd+minus, or Cmd+0 to zoom just the picture.
 
