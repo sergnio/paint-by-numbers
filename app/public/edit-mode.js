@@ -1,5 +1,6 @@
 import { refreshLabels } from "./painting.js";
 import { STROKE_COLORS } from "./picture-layers.js";
+import { setUpRadioGroup } from "./radio-group.js";
 
 const HINTS = {
   fill: "Pick a number, then click an area to give it that number. Click a dot to remove it.",
@@ -24,7 +25,8 @@ export function setUpEditMode({ painting, picker, board, saved, isActive, onLabe
   const status = panel.querySelector(".edit-status");
   const readout = panel.querySelector(".readout");
   const hint = panel.querySelector(".hint");
-  const toolButtons = panel.querySelectorAll("[data-tool]");
+  const toolButtons = [...panel.querySelectorAll("[data-tool]")];
+  const checkToolButton = setUpRadioGroup(toolButtons, (button) => selectTool(button.dataset.tool));
   const sizeControl = panel.querySelector(".size");
   const brushSize = panel.querySelector(".brush-size");
   const undoButton = panel.querySelector(".undo");
@@ -154,7 +156,7 @@ export function setUpEditMode({ painting, picker, board, saved, isActive, onLabe
 
   function selectTool(next) {
     tool = next;
-    for (const button of toolButtons) button.setAttribute("aria-checked", String(button.dataset.tool === tool));
+    checkToolButton(toolButtons.find((button) => button.dataset.tool === tool));
     sizeControl.hidden = !isBrushTool();
     shapeActions.hidden = tool !== "shape";
     board.classList.toggle("painting", isBrushTool());
@@ -282,7 +284,6 @@ export function setUpEditMode({ painting, picker, board, saved, isActive, onLabe
   eraseShape.addEventListener("click", () => applyShape(0));
   clearShape.addEventListener("click", () => setAnchors([]));
   undoButton.addEventListener("click", () => save(handNumbers.slice(0, -1), "Undid the last change."));
-  for (const button of toolButtons) button.addEventListener("click", () => selectTool(button.dataset.tool));
 
   addEventListener("keydown", (event) => {
     if (!isActive() || tool !== "shape" || !anchors.length || event.target instanceof HTMLInputElement) return;

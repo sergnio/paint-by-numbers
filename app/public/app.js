@@ -5,10 +5,12 @@ import { setUpFinishedSwitch } from "./finished-view.js";
 import { setUpNumberPicker } from "./number-picker.js";
 import { loadPainting, refreshLabels } from "./painting.js";
 import { createPictureRenderer } from "./picture-layers.js";
+import { setUpRadioGroup } from "./radio-group.js";
 
 const board = document.querySelector(".board");
 const photo = board.querySelector(".photo");
-const modeButtons = document.querySelectorAll("[data-page-mode]");
+const modeButtons = [...document.querySelectorAll("[data-page-mode]")];
+const checkModeButton = setUpRadioGroup(modeButtons, (button) => selectMode(button.dataset.pageMode));
 const findPanel = document.querySelector(".find-panel");
 const editPanel = document.querySelector(".edit-panel");
 const showMissing = document.querySelector(".show-missing");
@@ -107,7 +109,7 @@ function refreshAvailableNumbers() {
 function showPanels(next) {
   mode = next;
   document.body.dataset.mode = mode;
-  for (const button of modeButtons) button.setAttribute("aria-checked", String(button.dataset.pageMode === mode));
+  checkModeButton(modeButtons.find((button) => button.dataset.pageMode === mode));
   findPanel.hidden = mode !== "find";
   editPanel.hidden = mode !== "edit";
 }
@@ -139,7 +141,6 @@ async function selectMode(next) {
   find.describe();
 }
 
-for (const button of modeButtons) button.addEventListener("click", () => selectMode(button.dataset.pageMode));
 addEventListener("hashchange", () => selectMode(location.hash === "#edit" ? "edit" : "find"));
 showMissing.addEventListener("change", render);
 selectMode(mode);
